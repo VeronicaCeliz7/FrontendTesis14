@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import * as turf from '@turf/turf';
-import { MapPin } from 'lucide-react'; // <-- Agregado para el ícono de la tarjeta
+import { MapPin } from 'lucide-react';
 import { 
     listarLotesPorCampo, 
     crearLote, 
@@ -10,6 +10,7 @@ import {
     eliminarLote 
 } from '../services/lotes.service';
 import { listarCampos, crearCampo, Campo } from '../services/campos.service';
+import { listarMediciones } from '../services/mediciones.service'; // 🆕 IMPORTADO
 import GraficoNDVI from '../components/common/GraficoNDVI';
 import { LeyendaNDVI } from '../components/common/LeyendaNDVI';
 import { obtenerUltimaDecision } from '../services/decisiones.service';
@@ -18,6 +19,7 @@ import toast from 'react-hot-toast';
 import { SemaforoBadge } from '../components/lotes/SemaforoBadge';
 import { NdviRadarBadge } from '../components/lotes/NdviRadarBadge';
 import api from '../lib/axios';
+
 // =============================================
 // CONFIGURACIÓN DE LEAFLET
 // =============================================
@@ -71,6 +73,9 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
   const [mapaListo, setMapaListo] = useState(false);
   const [errorMapa, setErrorMapa] = useState<string | null>(null);
   
+  // 🆕 ESTADO PARA EL ÚLTIMO NDVI (Sincronizado con el gráfico)
+  const [ultimosNDVI, setUltimosNDVI] = useState<Map<number, number>>(new Map());
+
   // ESTADOS PARA COPERNICUS NDVI
   const [mostrarNDVI, setMostrarNDVI] = useState(false);
   const [capaNDVI, setCapaNDVI] = useState<L.Layer | null>(null);
@@ -298,10 +303,13 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
 
         const coords = geojson.coordinates[0].map((p: number[]) => [p[1], p[0]]);
 
-        // 🎯 FONDO VERDE PARA TODOS LOS LOTES (SIN SEMÁFORO)
         const color = '#0f7a50';
 
-        // 🎯 POPUP SIN "ESPERAR", SOLO DATOS
+        // 🆕 EL POPUP AHORA USA ultimosNDVI
+        const ndviPopup = ultimosNDVI.has(lote.id) 
+          ? formatearNDVI(ultimosNDVI.get(lote.id)) 
+          : formatearNDVI(decisionesRef.current.get(lote.id)?.ndvi_actual);
+
         const popupHTML = `
           <div style="font-family: system-ui, sans-serif; padding: 4px; min-width: 220px;">
             <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
@@ -313,7 +321,7 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
               <span style="color: #6b7280;">📐 Hectáreas</span>
               <span style="font-weight: 500;">${formatearArea(lote.hectareas)} ha</span>
               <span style="color: #6b7280;">📊 NDVI</span>
-              <span style="font-weight: 500;">${formatearNDVI(decisionesRef.current.get(lote.id)?.ndvi_actual)}</span>
+              <span style="font-weight: 500;">${ndviPopup}</span>
             </div>
           </div>
         `;
@@ -334,7 +342,7 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
         console.error('Error dibujando lote:', lote?.nombre, err);
       }
     });
-  }, []);
+  }, [ultimosNDVI]); // 🆕 Dependencia agregada
 
   // ============================================
   // CARGAR LOTES DEL CAMPO
@@ -357,6 +365,22 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
       setLotes(data);
       setFilteredLotes(data);
       decisionesRef.current.clear();
+
+      // 🆕 TRAER EL ÚLTIMO NDVI REAL PARA CADA LOTE (Como lo hace el gráfico)
+      data.forEach(async (lote: any) => {
+        try {
+          const mediciones = await listarMediciones(lote.id);
+          const validas = mediciones
+            .filter(m => (m.fuente === 'copernicus' || m.fuente === 'gee') && m.ndvi != null)
+            .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
+          
+          if (validas.length > 0) {
+            setUltimosNDVI(prev => new Map(prev).set(lote.id, validas[0].ndvi));
+          }
+        } catch (err) {
+          console.error('Error cargando NDVI del lote', lote.id, err);
+        }
+      });
 
       data.forEach((lote: any) => {
         obtenerUltimaDecision(lote.id)
@@ -415,9 +439,7 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
     }
   }, [cargandoCampos, campos.length]);
 
-
-
-    // 🆕 AUTO-TRIGGER: Verificar recolección al entrar o cambiar de campo
+  // 🆕 AUTO-TRIGGER: Verificar recolección al entrar o cambiar de campo
   useEffect(() => {
     const verificarRecoleccion = async () => {
       try {
@@ -431,6 +453,7 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
     
     verificarRecoleccion();
   }, [campoSeleccionado]);
+
   // ============================================
   // EFECTO 1: CARGAR LOTES CUANDO CAMBIA EL CAMPO
   // ============================================
@@ -1024,9 +1047,13 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
             {filteredLotes.length > 0 ? (
               filteredLotes.map((lote) => {
                 const decision = decisionesRef.current.get(lote.id);
-                const ndvi = formatearNDVI(decision?.ndvi_actual);
                 
-                // 🎯 TARJETA LIMPIA SIN SEMÁFORO
+                // 🆕 USAMOS ultimosNDVI (sincronizado con el gráfico)
+                const ndvi = ultimosNDVI.has(lote.id) 
+                  ? formatearNDVI(ultimosNDVI.get(lote.id)) 
+                  : formatearNDVI(decision?.ndvi_actual);
+
+                // 🎯 TARJETA LIMPIA
                 return (
                   <div
                     key={lote.id}
@@ -1044,9 +1071,9 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
                           {ndvi !== 'N/A' && <> • NDVI: {ndvi}</>}
                         </span>
                             
-                        {/* 👇 ACÁ VA EL SEMÁFORO (una sola línea) 👇 */}
+                        {/* 👇 SEMÁFORO Y RADAR 👇 */}
                         <SemaforoBadge loteId={lote.id} />
-                          <NdviRadarBadge loteId={lote.id} />
+                        <NdviRadarBadge loteId={lote.id} />
                       </div>
                     </div>
                     <div className="flex gap-1 flex-shrink-0 ml-1">
