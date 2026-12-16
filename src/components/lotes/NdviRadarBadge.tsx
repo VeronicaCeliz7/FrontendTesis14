@@ -2,15 +2,28 @@ import { useState } from 'react';
 import api from '../../lib/axios';
 import { toast } from 'react-hot-toast';
 
-export function NdviRadarBadge({ loteId }: { loteId: number }) {
+interface Props {
+  loteId: number;
+  ndviActual?: number | null;
+}
+
+export function NdviRadarBadge({ loteId, ndviActual }: Props) {
   const [loading, setLoading] = useState(false);
 
   const handleCalcularRadar = async () => {
+    // 🆕 Si ya tenemos el NDVI (de la tarjeta), mostramos ese y no llamamos al backend
+    if (ndviActual !== null && ndviActual !== undefined) {
+      toast.success(`🛰️ NDVI Radar (GEE): ${Number(ndviActual).toFixed(2)}`, {
+        duration: 5000,
+        icon: '🌿',
+      });
+      return;
+    }
+
+    // Si no hay NDVI, ahí sí intentamos con el backend (puede fallar por permisos)
     setLoading(true);
     try {
-      // Llamamos a la ruta que ya funciona en tu Backend
       const res = await api.get(`/ndvi/fallback/${loteId}`);
-      
       if (res.data.success) {
         toast.success(`🛰️ NDVI Radar (GEE): ${res.data.ndvi.toFixed(2)}`, {
           duration: 5000,
@@ -28,7 +41,7 @@ export function NdviRadarBadge({ loteId }: { loteId: number }) {
   return (
     <button
       onClick={(e) => {
-        e.stopPropagation(); // Para que no se abra el modal del mapa
+        e.stopPropagation();
         handleCalcularRadar();
       }}
       disabled={loading}

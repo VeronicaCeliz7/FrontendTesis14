@@ -1079,7 +1079,10 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
 />
 
 
-                        <NdviRadarBadge loteId={lote.id} />
+                        <NdviRadarBadge 
+  loteId={lote.id} 
+  ndviActual={ultimosNDVI.get(lote.id) ?? decision?.ndvi_actual} 
+/>
                       </div>
                     </div>
                     <div className="flex gap-1 flex-shrink-0 ml-1">

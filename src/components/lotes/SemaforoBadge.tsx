@@ -1,38 +1,30 @@
 import { useState, useEffect } from 'react';
-import api from '../../lib/axios';
 
 interface Props {
-  loteId: number;
+  loteId?: number; // opcional, ya no se usa pero lo dejamos por compatibilidad
   ndviActual?: number | null;
 }
 
-export function SemaforoBadge({ loteId, ndviActual }: Props) {
+export function SemaforoBadge({ ndviActual }: Props) {
   const [semaforo, setSemaforo] = useState<any>(null);
 
   useEffect(() => {
-    // 🆕 Si hay NDVI, calculamos ACÁ y no llamamos al backend
-    if (ndviActual !== null && ndviActual !== undefined) {
-      if (ndviActual < 0.25) {
+    const ndvi = typeof ndviActual === 'string' ? parseFloat(ndviActual) : ndviActual;
+
+    if (ndvi !== null && ndvi !== undefined && !isNaN(ndvi)) {
+      if (ndvi < 0.25) {
         setSemaforo({ color: 'rojo', mensaje: 'Rastrojo / post-corte.' });
-      } else if (ndviActual >= 0.25 && ndviActual < 0.45) {
+      } else if (ndvi >= 0.25 && ndvi < 0.45) {
         setSemaforo({ color: 'amarillo', mensaje: 'Rebrote. Acumulando biomasa.' });
-      } else if (ndviActual >= 0.45 && ndviActual < 0.65) {
+      } else if (ndvi >= 0.45 && ndvi < 0.65) {
         setSemaforo({ color: 'amarillo', mensaje: 'Crecimiento activo.' });
-      } else if (ndviActual >= 0.65) {
+      } else if (ndvi >= 0.65) {
         setSemaforo({ color: 'verde', mensaje: '¡Ventana de corte! Biomasa óptima.' });
       }
-      return; // 🛑 FRENO: Si calculamos acá, NO llamamos al backend.
+    } else {
+      setSemaforo({ color: 'rojo', mensaje: 'Sin datos suficientes.' });
     }
-
-    // SOLO si no hay NDVI, pedimos al backend
-    api.get(`/lotes/semaforo/${loteId}`) 
-      .then(res => {
-        setSemaforo(res.data.data);
-      })
-      .catch(err => {
-        console.error('Error cargando semáforo:', err);
-      });
-  }, [loteId, ndviActual]); // Si cambia el NDVI, se vuelve a calcular
+  }, [ndviActual]);
 
   if (!semaforo) return null;
 
