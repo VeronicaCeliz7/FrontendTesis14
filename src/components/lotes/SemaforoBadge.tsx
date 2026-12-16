@@ -1,11 +1,30 @@
 import { useState, useEffect } from 'react';
 import api from '../../lib/axios';
 
-export function SemaforoBadge({ loteId }: { loteId: number }) {
+interface Props {
+  loteId: number;
+  ndviActual?: number | null;
+}
+
+export function SemaforoBadge({ loteId, ndviActual }: Props) {
   const [semaforo, setSemaforo] = useState<any>(null);
 
   useEffect(() => {
-    // Hacemos la petición al backend
+    // 🆕 Si hay NDVI, calculamos ACÁ y no llamamos al backend
+    if (ndviActual !== null && ndviActual !== undefined) {
+      if (ndviActual < 0.25) {
+        setSemaforo({ color: 'rojo', mensaje: 'Rastrojo / post-corte.' });
+      } else if (ndviActual >= 0.25 && ndviActual < 0.45) {
+        setSemaforo({ color: 'amarillo', mensaje: 'Rebrote. Acumulando biomasa.' });
+      } else if (ndviActual >= 0.45 && ndviActual < 0.65) {
+        setSemaforo({ color: 'amarillo', mensaje: 'Crecimiento activo.' });
+      } else if (ndviActual >= 0.65) {
+        setSemaforo({ color: 'verde', mensaje: '¡Ventana de corte! Biomasa óptima.' });
+      }
+      return; // 🛑 FRENO: Si calculamos acá, NO llamamos al backend.
+    }
+
+    // SOLO si no hay NDVI, pedimos al backend
     api.get(`/lotes/semaforo/${loteId}`) 
       .then(res => {
         setSemaforo(res.data.data);
@@ -13,19 +32,16 @@ export function SemaforoBadge({ loteId }: { loteId: number }) {
       .catch(err => {
         console.error('Error cargando semáforo:', err);
       });
-  }, [loteId]);
+  }, [loteId, ndviActual]); // Si cambia el NDVI, se vuelve a calcular
 
-  // Si no hay datos o está cargando, no mostramos nada
   if (!semaforo) return null;
 
-  // Definimos los colores según el estado
   const colores: Record<string, string> = {
     verde: 'bg-green-500',
     amarillo: 'bg-yellow-400',
     rojo: 'bg-red-500',
   };
 
-  // Si por alguna razón no viene un color, usamos el rojo por defecto
   const colorActual = colores[semaforo.color] || 'bg-red-500';
 
   return (

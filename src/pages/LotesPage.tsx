@@ -1072,7 +1072,13 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
                         </span>
                             
                         {/* 👇 SEMÁFORO Y RADAR 👇 */}
-                        <SemaforoBadge loteId={lote.id} />
+                        
+                        <SemaforoBadge 
+  loteId={lote.id} 
+  ndviActual={ultimosNDVI.get(lote.id) ?? decision?.ndvi_actual} 
+/>
+
+
                         <NdviRadarBadge loteId={lote.id} />
                       </div>
                     </div>
