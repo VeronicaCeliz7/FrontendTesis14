@@ -58,7 +58,7 @@ export const useDatosGraficoNDVI = (loteId: number) => {
 
   const resumen = useMemo(() => {
     const validas = mediciones
-      .filter((m) => m.fuente === 'copernicus' || m.fuente === 'gee')
+      .filter((m) => m.fuente === 'copernicus' || m.fuente === 'gee' || m.fuente === 'gee_radar')
       .filter((m) => typeof m.ndvi === 'number' && !isNaN(m.ndvi))
       .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
 
@@ -74,6 +74,9 @@ export const useDatosGraficoNDVI = (loteId: number) => {
     const ultimo = puntos[puntos.length - 1];
     const ndviActual = ultimo ? ultimo.ndvi : 0;
     const fechaUltima = ultimo?.fecha || '';
+    const diasSinEscena = fechaUltima
+      ? Math.floor((Date.now() - new Date(fechaUltima).getTime()) / 86400000)
+      : 0;
     const cortesDetectados = puntos.filter((p) => p.esCorteDetectado).length;
     const promedio =
       puntos.length > 0 ? puntos.reduce((sum, p) => sum + p.ndvi, 0) / puntos.length : 0;
@@ -82,6 +85,7 @@ export const useDatosGraficoNDVI = (loteId: number) => {
       puntos,
       ndviActual,
       fechaUltima,
+      diasSinEscena,
       estado: obtenerEstadoCultivo(ndviActual),
       cortesDetectados,
       promedio,

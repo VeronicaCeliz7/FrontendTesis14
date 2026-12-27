@@ -36,6 +36,7 @@ const GraficoNDVI = ({ loteId, loteNombre }: GraficoNDVIProps) => {
     puntos,
     ndviActual,
     fechaUltima,
+    diasSinEscena,
     estado,
     cortesDetectados,
     promedio,
@@ -98,7 +99,7 @@ const GraficoNDVI = ({ loteId, loteNombre }: GraficoNDVIProps) => {
         callbacks: {
           label: (context: any) => {
             const punto = puntos[context.dataIndex];
-            const fuente = punto?.fuente || 'copernicus';
+            const fuente = punto?.fuente === 'gee_radar' ? 'Sentinel-1 Radar' : punto?.fuente || 'copernicus';
             let label = `NDVI: ${context.parsed.y.toFixed(3)} (${fuente})`;
             if (punto?.esCorteDetectado) label += ' ✂️ CORTE';
             return label;
@@ -129,6 +130,12 @@ const GraficoNDVI = ({ loteId, loteNombre }: GraficoNDVIProps) => {
                 })
               : 'Sin fecha'}
           </p>
+          {diasSinEscena > 7 && (
+  <p className="text-[11px] text-gray-500 dark:text-gray-400">
+    ☁️ Nubosidad en últimas pasadas satelitales (próxima órbita cada 5 días)
+  </p>
+)}
+
           <p className="text-sm font-bold text-gray-700 dark:text-gray-300">
             NDVI: {ndviActual.toFixed(3)}
           </p>
@@ -142,7 +149,7 @@ const GraficoNDVI = ({ loteId, loteNombre }: GraficoNDVIProps) => {
       <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
         <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
           <span>📅 {puntos.length} mediciones</span>
-          <span>🛰️ Fuente: Copernicus + GEE</span>
+          <span>🛰️ Fuente: Copernicus + GEE Radar</span>
           <span>📈 Mediana: {promedio.toFixed(3)}</span>
         </div>
         {cortesDetectados > 0 && (
