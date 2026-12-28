@@ -18,6 +18,8 @@ interface SeccionInsumosProps {
   setPlaga: (val: string) => void;
   semilla: string;
   setSemilla: (val: string) => void;
+  grupoLatencia: string;
+  setGrupoLatencia: (val: string) => void;
   recetaInputRef: React.RefObject<HTMLInputElement | null>;
   recetaUrl: string | null;
   subiendo: boolean;
@@ -38,6 +40,8 @@ export const SeccionInsumos: React.FC<SeccionInsumosProps> = ({
   setPlaga,
   semilla,
   setSemilla,
+  grupoLatencia,
+  setGrupoLatencia,
   recetaInputRef,
   recetaUrl,
   subiendo,
@@ -126,16 +130,33 @@ export const SeccionInsumos: React.FC<SeccionInsumosProps> = ({
 
       {mostrarSemilla && (
         <div className="space-y-4 p-4 bg-[#0f7a50]/5 dark:bg-[#0f7a50]/10 rounded-lg border-l-4 border-[#0f7a50]">
-          <p className="font-semibold text-sm text-[#0f7a50] dark:text-[#34d399]">Semilla</p>
-          <div>
-            <Label>Variedad</Label>
-            <Input
-              value={semilla}
-              onChange={(e) => setSemilla(e.target.value)}
-              placeholder="Ej: WL 903, Alfalfa 55"
-              className="mt-1"
-            />
+          <p className="font-semibold text-sm text-[#0f7a50] dark:text-[#34d399]">Semilla y Perfil Térmico</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label>Variedad / Cultivar</Label>
+              <Input
+                value={semilla}
+                onChange={(e) => setSemilla(e.target.value)}
+                placeholder="Ej: Monarca, WL 903, Costera"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Grupo de Latencia (GDD)</Label>
+              <select
+                value={grupoLatencia}
+                onChange={(e) => setGrupoLatencia(e.target.value)}
+                className={`${SELECT_LABOR_CLASS} mt-1`}
+              >
+                <option value="">Automático según variedad</option>
+                <option value="GL 8-10">GL 8–10 (Sin latencia — 410 °Cd)</option>
+                <option value="GL 6-7">GL 6–7 (Latencia intermedia — 460 °Cd)</option>
+              </select>
+            </div>
           </div>
+          <p className="text-xs text-muted-foreground">
+            Define el requerimiento térmico (Grados Día base 5 °C) para estimar el inicio de botón floral.
+          </p>
         </div>
       )}
     </>

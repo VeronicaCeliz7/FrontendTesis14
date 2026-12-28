@@ -28,6 +28,7 @@ export interface Labor {
     tipo_maquina?: string;
     clasificacion?: string;
     marca_modelo?: string;
+    grupo_latencia?: string;
     hectareas?: number;
     horas?: number;
     unidad?: string;
