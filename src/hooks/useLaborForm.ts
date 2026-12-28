@@ -32,6 +32,9 @@ export const useLaborForm = ({ loteId, laborInicial, onSuccess }: UseLaborFormPa
   const [unidad, setUnidad] = useState(laborInicial?.metadata?.unidad || 'L/ha');
   const [plaga, setPlaga] = useState(laborInicial?.plaga || '');
   const [semilla, setSemilla] = useState(laborInicial?.semilla || '');
+  const [grupoLatencia, setGrupoLatencia] = useState<string>(
+    laborInicial?.metadata?.grupo_latencia || ''
+  );
 
   const [operador, setOperador] = useState(laborInicial?.metadata?.operador || '');
   const [maquinaria, setMaquinaria] = useState(laborInicial?.metadata?.maquinaria || '');
@@ -136,6 +139,7 @@ export const useLaborForm = ({ loteId, laborInicial, onSuccess }: UseLaborFormPa
       if (tipoMaquina) metadataExtra.tipo_maquina = tipoMaquina;
       if (clasificacionMaquina) metadataExtra.clasificacion = clasificacionMaquina;
       if (marcaModelo) metadataExtra.marca_modelo = marcaModelo;
+      if (grupoLatencia) metadataExtra.grupo_latencia = grupoLatencia;
 
       if (esEnfardado && cantidadTotal) {
         metadataExtra.cantidad_total = parseInt(cantidadTotal);
@@ -200,6 +204,8 @@ export const useLaborForm = ({ loteId, laborInicial, onSuccess }: UseLaborFormPa
     setPlaga,
     semilla,
     setSemilla,
+    grupoLatencia,
+    setGrupoLatencia,
     operador,
     setOperador,
     maquinaria,
