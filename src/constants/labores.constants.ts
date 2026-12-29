@@ -16,6 +16,8 @@ export const CATEGORIAS_TIPOS: Record<string, string[]> = {
     'Rastrillado con rastrillo de 16 estrellas',
     'Rastrillado con otro',
   ],
+  // El valor guardado sigue siendo "Enfardado" para no romper los datos existentes.
+  // En pantalla se muestra con CATEGORIA_ETIQUETA.
   Enfardado: ['Rollo', 'Fardo', 'Megafardo'],
   Labranza: ['Arado', 'Doble acción', 'Rastra', 'Disco', 'Cincel', 'Rollo', 'Subsolado', 'Nivelación'],
   'Arreglos y mantenimiento': [
@@ -40,8 +42,26 @@ export const CATEGORIAS_TIPOS: Record<string, string[]> = {
   ],
 };
 
+// Nombre que se muestra en pantalla para cada categoría (si no está acá, se muestra tal cual)
+export const CATEGORIA_ETIQUETA: Record<string, string> = {
+  Enfardado: 'Enrollado / enfardado',
+};
+
+export const etiquetaCategoria = (categoria?: string | null): string =>
+  categoria ? CATEGORIA_ETIQUETA[categoria] || categoria : '';
+
+// Cómo se llama cada unidad producida según el tipo de enfardado
+export const UNIDAD_PRODUCCION: Record<string, { singular: string; plural: string; verbo: string }> = {
+  Rollo: { singular: 'rollo', plural: 'rollos', verbo: 'enrolla' },
+  Fardo: { singular: 'fardo', plural: 'fardos', verbo: 'enfarda' },
+  Megafardo: { singular: 'megafardo', plural: 'megafardos', verbo: 'enfarda' },
+};
+
+export const unidadProduccion = (tipo?: string | null) =>
+  (tipo && UNIDAD_PRODUCCION[tipo]) || { singular: 'rollo/fardo', plural: 'rollos/fardos', verbo: 'enrolla' };
+
 export const MAQUINAS_POR_TIPO: Record<string, string[]> = {
-  Rollo: ['Rotorenfardadora'],
+  Rollo: ['Rotoenfardadora'],
   Fardo: ['Enfardadora (fardos chicos)'],
   Megafardo: ['Megaenfardadora (fardos grandes)'],
 };
