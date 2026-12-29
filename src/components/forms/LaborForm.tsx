@@ -13,6 +13,7 @@ import {
   MAQUINAS_POR_TIPO,
   SELECT_LABOR_CLASS,
   capitalizarPrimera,
+  etiquetaCategoria,
 } from '../../constants/labores.constants';
 
 interface LaborFormProps {
@@ -20,13 +21,25 @@ interface LaborFormProps {
   laborInicial?: Labor | null;
   onSuccess: () => void;
   onCancel: () => void;
+  /** 🆕 Opcional: cortes del lote, para enganchar el enfardado */
+  cortesDisponibles?: Labor[];
+  /** 🆕 Opcional: abrir el formulario ya armado (ej. Enfardado de un corte) */
+  valoresIniciales?: { categoria?: string; tipo?: string; corteId?: number | null };
 }
 
-const LaborForm = ({ loteId, laborInicial, onSuccess, onCancel }: LaborFormProps) => {
-  const form = useLaborForm({ loteId, laborInicial, onSuccess });
+const LaborForm = ({
+  loteId,
+  laborInicial,
+  onSuccess,
+  onCancel,
+  cortesDisponibles,
+  valoresIniciales,
+}: LaborFormProps) => {
+  const form = useLaborForm({ loteId, laborInicial, onSuccess, cortesDisponibles, valoresIniciales });
 
   const tiposDisponibles = form.categoria ? CATEGORIAS_TIPOS[form.categoria] || [] : [];
-  const maquinasDisponibles = form.tipo ? MAQUINAS_POR_TIPO[form.tipo] || [] : [];
+  // Las máquinas de enfardado solo aplican a la categoría Enfardado
+  const maquinasDisponibles = form.esEnfardado && form.tipo ? MAQUINAS_POR_TIPO[form.tipo] || [] : [];
 
   return (
     <>
@@ -43,11 +56,13 @@ const LaborForm = ({ loteId, laborInicial, onSuccess, onCancel }: LaborFormProps
                   form.setTipoMaquina('');
                   form.setClasificacionMaquina('');
                 }}
-                className={`${SELECT_LABOR_CLASS} mt-1`}
+                disabled={form.esEdicion}
+                title={form.esEdicion ? 'La categoría no se cambia al editar: creá una nueva labor' : undefined}
+                className={`${SELECT_LABOR_CLASS} mt-1 disabled:bg-gray-100 dark:disabled:bg-gray-800/60 disabled:cursor-not-allowed`}
               >
                 <option value="">Seleccionar</option>
                 {Object.keys(CATEGORIAS_TIPOS).map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={cat} value={cat}>{etiquetaCategoria(cat)}</option>
                 ))}
               </select>
             </div>
@@ -72,15 +87,35 @@ const LaborForm = ({ loteId, laborInicial, onSuccess, onCancel }: LaborFormProps
             </div>
           </div>
 
+          {form.esEdicion && (
+            <p className="text-xs text-gray-500 dark:text-gray-400 -mt-2">
+              La categoría no se puede cambiar al editar. Para cargar el enrollado de este corte, creá una nueva labor.
+            </p>
+          )}
+
           <div>
             <Label>Fecha *</Label>
             <Input type="date" value={form.fecha} onChange={(e) => form.setFecha(e.target.value)} className="mt-1" />
           </div>
         </div>
 
+        {/* 🆕 Corte: acondicionador (afecta la estimación de secado del motor) */}
+        {form.esCorte && (
+          <label className="flex items-center gap-2 p-3 rounded-lg border border-gray-200 dark:border-gray-800 text-sm cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.acondicionador}
+              onChange={(e) => form.setAcondicionador(e.target.checked)}
+              className="h-4 w-4 accent-[#0f7a50]"
+            />
+            Se usó acondicionador (seca más rápido)
+          </label>
+        )}
+
         <SeccionEnfardado
           maquinasDisponibles={maquinasDisponibles}
           esEnfardado={form.esEnfardado}
+          tipo={form.tipo}
           tipoMaquina={form.tipoMaquina}
           setTipoMaquina={form.setTipoMaquina}
           clasificacionMaquina={form.clasificacionMaquina}
@@ -93,6 +128,18 @@ const LaborForm = ({ loteId, laborInicial, onSuccess, onCancel }: LaborFormProps
           setCalidadExcelente={form.setCalidadExcelente}
           calidadMedia={form.calidadMedia}
           setCalidadMedia={form.setCalidadMedia}
+          pesoRollo={form.pesoRollo}
+          setPesoRollo={form.setPesoRollo}
+          humedadRollo={form.humedadRollo}
+          setHumedadRollo={form.setHumedadRollo}
+          origenDatos={form.origenDatos}
+          setOrigenDatos={form.setOrigenDatos}
+          referenciaMaquina={form.referenciaMaquina}
+          setReferenciaMaquina={form.setReferenciaMaquina}
+          corteId={form.corteId}
+          setCorteId={form.setCorteId}
+          cortesOrdenados={form.cortesOrdenados}
+          pesoTotalCalculado={form.pesoTotalCalculado}
         />
 
         <SeccionInsumos
@@ -136,7 +183,7 @@ const LaborForm = ({ loteId, laborInicial, onSuccess, onCancel }: LaborFormProps
                 value={form.maquinaria}
                 onChange={(e) => form.setMaquinaria(e.target.value)}
                 onBlur={(e) => form.setMaquinaria(capitalizarPrimera(e.target.value))}
-                placeholder="Ej: Pulverizadora Jacto"
+                placeholder={form.esCorte ? 'Ej: Segadora Pauny' : 'Ej: Pulverizadora Jacto'}
                 className="mt-1"
               />
             </div>

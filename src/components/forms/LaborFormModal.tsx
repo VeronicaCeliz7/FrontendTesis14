@@ -16,6 +16,7 @@ import {
     SelectValue,
 } from '../ui/select';
 import { Label } from '../ui/label';
+import { Labor } from '../../types/Labor';
 
 // =============================================
 // TIPO: Labor inicial (para edición)
@@ -49,7 +50,14 @@ interface LaborInicial {
         };
         receta_url?: string;
         fotos?: string[];
+        [key: string]: any;
     };
+}
+
+interface ValoresIniciales {
+    categoria?: string;
+    tipo?: string;
+    corteId?: number | null;
 }
 
 interface LaborFormModalProps {
@@ -57,29 +65,50 @@ interface LaborFormModalProps {
     onClose: () => void;
     onSuccess: () => void;
     lotes: { id: number; nombre: string }[];
-    laborInicial?: LaborInicial | null;  // ← NUEVO
+    laborInicial?: LaborInicial | null;
+    /** 🆕 Labores del lote (se filtran los cortes para vincular el enrollado) */
+    laboresDisponibles?: Labor[];
+    /** 🆕 Para abrir "Nueva labor" ya armada (ej. enrollado de un corte) */
+    valoresIniciales?: ValoresIniciales;
+    /** 🆕 Lote preseleccionado en una labor nueva */
+    loteIdInicial?: number | null;
+    /** 🆕 Título propio (ej. "Cargar enrollado") */
+    tituloNuevo?: string;
 }
 
-const LaborFormModal = ({ isOpen, onClose, onSuccess, lotes, laborInicial }: LaborFormModalProps) => {
+const LaborFormModal = ({
+    isOpen,
+    onClose,
+    onSuccess,
+    lotes,
+    laborInicial,
+    laboresDisponibles = [],
+    valoresIniciales,
+    loteIdInicial = null,
+    tituloNuevo,
+}: LaborFormModalProps) => {
     const [loteId, setLoteId] = useState<number | null>(null);
 
     const esEdicion = !!laborInicial;
 
     // =============================================
-    // Cuando cambia laborInicial, actualizar loteId
+    // Cuando cambia laborInicial o el lote preseleccionado, actualizar loteId
     // =============================================
     useEffect(() => {
         if (laborInicial) {
             setLoteId(laborInicial.lote_id);
         } else {
-            setLoteId(null);
+            setLoteId(loteIdInicial ?? null);
         }
-    }, [laborInicial]);
+    }, [laborInicial, loteIdInicial, isOpen]);
+
+    // Solo los cortes, para el selector "Corte que se enrolla"
+    const cortesDisponibles = laboresDisponibles.filter((l) => l.categoria === 'Corte');
 
     // =============================================
     // Título según modo
     // =============================================
-    const titulo = esEdicion ? 'Editar labor' : 'Nueva labor';
+    const titulo = esEdicion ? 'Editar labor' : tituloNuevo || 'Nueva labor';
     const descripcion = esEdicion
         ? 'Modificá los datos de la labor'
         : 'Registrá una labor en el cuaderno de campo digital';
@@ -119,7 +148,7 @@ const LaborFormModal = ({ isOpen, onClose, onSuccess, lotes, laborInicial }: Lab
                     {esEdicion && laborInicial && (
                         <div>
                             <Label>Lote</Label>
-                            <p className="text-sm mt-1 px-3 py-2 bg-gray-50 rounded-md">
+                            <p className="text-sm mt-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-md">
                                 {lotes.find(l => l.id === laborInicial.lote_id)?.nombre || `Lote ${laborInicial.lote_id}`}
                             </p>
                         </div>
@@ -128,9 +157,11 @@ const LaborFormModal = ({ isOpen, onClose, onSuccess, lotes, laborInicial }: Lab
                     {/* Formulario (solo si hay lote) */}
                     {loteId ? (
                         <LaborForm
-                            key={laborInicial?.id || 'nuevo'}
+                            key={`${laborInicial?.id || 'nuevo'}-${loteId}-${valoresIniciales?.corteId ?? ''}`}
                             loteId={loteId}
-                            laborInicial={laborInicial}
+                            laborInicial={laborInicial as Labor | null | undefined}
+                            cortesDisponibles={cortesDisponibles}
+                            valoresIniciales={esEdicion ? undefined : valoresIniciales}
                             onSuccess={() => {
                                 onSuccess();
                                 onClose();

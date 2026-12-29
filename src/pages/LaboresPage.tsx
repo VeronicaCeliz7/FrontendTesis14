@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useLabores } from '../hooks/useLabores';
 import { FiltrosLaboresCard } from '../components/labores/FiltrosLaboresCard';
 import { TablaLabores } from '../components/labores/TablaLabores';
@@ -45,6 +45,18 @@ const LaboresPage = () => {
   const [laborAEliminar, setLaborAEliminar] = useState<Labor | null>(null);
   const [laborDetalle, setLaborDetalle] = useState<Labor | null>(null);
   const [archivoAbierto, setArchivoAbierto] = useState<string | null>(null);
+  // 🆕 Corte desde el que se abrió "Cargar enrollado"
+  const [corteParaEnrollar, setCorteParaEnrollar] = useState<Labor | null>(null);
+
+  // 🆕 Enrollados vinculados al corte que se está viendo en el detalle
+  const enfardadosVinculados = useMemo(() => {
+    if (!laborDetalle || laborDetalle.categoria !== 'Corte') return [];
+    return labores.filter(
+      (l) =>
+        l.categoria === 'Enfardado' &&
+        Number((l.metadata as any)?.corte_id) === Number(laborDetalle.id)
+    );
+  }, [labores, laborDetalle]);
 
   const handleConfirmarEliminar = async () => {
     if (!laborAEliminar) return;
@@ -148,6 +160,7 @@ const LaboresPage = () => {
         />
       )}
 
+      {/* Nueva labor */}
       <LaborFormModal
         isOpen={modalCrearAbierto}
         onClose={() => setModalCrearAbierto(false)}
@@ -157,8 +170,31 @@ const LaboresPage = () => {
         }}
         lotes={lotes}
         laborInicial={null}
+        laboresDisponibles={labores}
+        loteIdInicial={loteSeleccionadoId ?? null}
       />
 
+      {/* 🆕 Cargar enrollado de un corte: nueva labor ya armada */}
+      <LaborFormModal
+        isOpen={!!corteParaEnrollar}
+        onClose={() => setCorteParaEnrollar(null)}
+        onSuccess={() => {
+          setCorteParaEnrollar(null);
+          recargarLabores();
+        }}
+        lotes={lotes}
+        laborInicial={null}
+        laboresDisponibles={labores}
+        loteIdInicial={corteParaEnrollar?.lote_id ?? null}
+        valoresIniciales={
+          corteParaEnrollar
+            ? { categoria: 'Enfardado', tipo: 'Rollo', corteId: corteParaEnrollar.id }
+            : undefined
+        }
+        tituloNuevo="Cargar enrollado"
+      />
+
+      {/* Editar labor */}
       <LaborFormModal
         isOpen={!!laborAEditar}
         onClose={() => setLaborAEditar(null)}
@@ -168,6 +204,7 @@ const LaboresPage = () => {
         }}
         lotes={lotes}
         laborInicial={laborAEditar}
+        laboresDisponibles={labores}
       />
 
       <ModalesLabores
@@ -186,6 +223,11 @@ const LaboresPage = () => {
           setLaborDetalle(null);
           setLaborAEliminar(labor);
         }}
+        onCargarEnrolladoDesdeDetalle={(corte) => {
+          setLaborDetalle(null);
+          setCorteParaEnrollar(corte);
+        }}
+        enfardadosVinculados={enfardadosVinculados}
         onConfirmarEliminar={handleConfirmarEliminar}
         onAbrirArchivo={setArchivoAbierto}
       />

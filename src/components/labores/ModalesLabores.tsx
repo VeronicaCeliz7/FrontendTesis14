@@ -25,6 +25,10 @@ interface ModalesLaboresProps {
   onEliminarDesdeDetalle: (labor: Labor) => void;
   onConfirmarEliminar: () => void;
   onAbrirArchivo: (url: string) => void;
+  /** 🆕 Abre "Nueva labor" de enrollado para el corte del detalle */
+  onCargarEnrolladoDesdeDetalle?: (corte: Labor) => void;
+  /** 🆕 Enrollados vinculados al corte que se está viendo */
+  enfardadosVinculados?: Labor[];
 }
 
 export const ModalesLabores: React.FC<ModalesLaboresProps> = ({
@@ -39,6 +43,8 @@ export const ModalesLabores: React.FC<ModalesLaboresProps> = ({
   onEliminarDesdeDetalle,
   onConfirmarEliminar,
   onAbrirArchivo,
+  onCargarEnrolladoDesdeDetalle,
+  enfardadosVinculados = [],
 }) => {
   return (
     <>
@@ -49,6 +55,8 @@ export const ModalesLabores: React.FC<ModalesLaboresProps> = ({
         onEditar={onEditarDesdeDetalle}
         onEliminar={onEliminarDesdeDetalle}
         onAbrirArchivo={onAbrirArchivo}
+        onCargarProduccion={onCargarEnrolladoDesdeDetalle}
+        enfardadosVinculados={enfardadosVinculados}
       />
 
       <Dialog open={!!archivoAbierto} onOpenChange={onCerrarArchivo}>
