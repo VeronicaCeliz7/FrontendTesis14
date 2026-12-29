@@ -13,6 +13,8 @@ import { DecisionCorte } from '../types/DecisionCorte';
 import { GeoJSONPolygon } from '../utils/geo.utils';
 import api from '../lib/axios';
 
+const FUENTES_VALIDAS = new Set(['copernicus', 'gee_radar', 'gee']);
+
 export const useCamposYLotes = (searchQuery: string) => {
   const [campos, setCampos] = useState<Campo[]>([]);
   const [campoSeleccionado, setCampoSeleccionado] = useState<Campo | null>(null);
@@ -74,7 +76,7 @@ export const useCamposYLotes = (searchQuery: string) => {
           ]);
 
           const validas = mediciones
-            .filter((m: any) => (m.fuente === 'copernicus' || m.fuente === 'gee') && m.ndvi != null)
+            .filter((m: any) => FUENTES_VALIDAS.has(m.fuente) && m.ndvi != null)
             .sort((a: any, b: any) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
 
           return {
@@ -114,10 +116,16 @@ export const useCamposYLotes = (searchQuery: string) => {
   }, [campoSeleccionado, cargarLotesDelCampo]);
 
   useEffect(() => {
-    api.get('/mediciones/verificar-recoleccion').catch((err) => {
-      console.error('❌ [AUTO-TRIGGER] Error:', err);
-    });
-  }, [campoSeleccionado]);
+    if (!campoSeleccionado) return;
+    api
+      .get('/mediciones/verificar-recoleccion')
+      .then(() => {
+        if (mountedRef.current) cargarLotesDelCampo(campoSeleccionado);
+      })
+      .catch((err) => {
+        console.error('❌ [AUTO-TRIGGER] Error:', err);
+      });
+  }, [campoSeleccionado, cargarLotesDelCampo]);
 
   useEffect(() => {
     const query = searchQuery.trim().toLowerCase();
