@@ -16,6 +16,8 @@ import {
 } from '../components/ui/dropdown-menu';
 import { Plus, Settings2, Download } from 'lucide-react';
 import { Labor, COLUMNAS_LABORES } from '../types/Labor';
+import { useAuth } from '../context/AuthContext'; // 👈 ajustá la ruta si tu AuthContext está en otra carpeta
+import toast from 'react-hot-toast';
 
 const LaboresPage = () => {
   const {
@@ -57,6 +59,20 @@ const LaboresPage = () => {
         Number((l.metadata as any)?.corte_id) === Number(laborDetalle.id)
     );
   }, [labores, laborDetalle]);
+
+  // 🆕 Permisos según el rol en la empresa activa (mismos que el backend)
+  const { puede } = useAuth();
+  const puedeCargar = puede('operario');   // crear y editar labores
+  const puedeBorrar = puede('encargado');  // borrar labores
+
+  const editarSiPuede = (labor: Labor) => {
+    if (!puedeCargar) return toast.error('Necesitás rol operario o superior para editar');
+    setLaborAEditar(labor);
+  };
+  const eliminarSiPuede = (labor: Labor) => {
+    if (!puedeBorrar) return toast.error('Necesitás rol encargado o superior para borrar');
+    setLaborAEliminar(labor);
+  };
 
   const handleConfirmarEliminar = async () => {
     if (!laborAEliminar) return;
@@ -111,12 +127,14 @@ const LaboresPage = () => {
             <Download className="mr-2 h-4 w-4" /> Exportar PDF
           </Button>
 
-          <Button
-            onClick={() => setModalCrearAbierto(true)}
-            className="bg-[#0f7a50] hover:bg-[#064e3b] text-white"
-          >
-            <Plus className="mr-2 h-4 w-4" /> Nueva labor
-          </Button>
+          {puedeCargar && (
+            <Button
+              onClick={() => setModalCrearAbierto(true)}
+              className="bg-[#0f7a50] hover:bg-[#064e3b] text-white"
+            >
+              <Plus className="mr-2 h-4 w-4" /> Nueva labor
+            </Button>
+          )}
         </div>
       </div>
 
@@ -138,13 +156,15 @@ const LaboresPage = () => {
         <Card className="text-center py-12 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800">
           <CardContent>
             <p className="text-gray-500 dark:text-gray-400">No hay labores registradas para este lote.</p>
-            <Button
-              onClick={() => setModalCrearAbierto(true)}
-              variant="outline"
-              className="mt-4 border-gray-200 dark:border-gray-800"
-            >
-              <Plus className="mr-2 h-4 w-4" /> Registrar la primera
-            </Button>
+            {puedeCargar && (
+              <Button
+                onClick={() => setModalCrearAbierto(true)}
+                variant="outline"
+                className="mt-4 border-gray-200 dark:border-gray-800"
+              >
+                <Plus className="mr-2 h-4 w-4" /> Registrar la primera
+              </Button>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -154,8 +174,8 @@ const LaboresPage = () => {
           ordenPor={ordenPor}
           onOrden={handleOrden}
           onVerDetalle={setLaborDetalle}
-          onEditar={setLaborAEditar}
-          onEliminar={setLaborAEliminar}
+          onEditar={editarSiPuede}
+          onEliminar={eliminarSiPuede}
           onAbrirArchivo={setArchivoAbierto}
         />
       )}
@@ -216,14 +236,17 @@ const LaboresPage = () => {
         onCerrarEliminar={() => setLaborAEliminar(null)}
         onCerrarArchivo={() => setArchivoAbierto(null)}
         onEditarDesdeDetalle={(labor) => {
+          if (!puedeCargar) return toast.error('Necesitás rol operario o superior para editar');
           setLaborDetalle(null);
           setLaborAEditar(labor);
         }}
         onEliminarDesdeDetalle={(labor) => {
+          if (!puedeBorrar) return toast.error('Necesitás rol encargado o superior para borrar');
           setLaborDetalle(null);
           setLaborAEliminar(labor);
         }}
         onCargarEnrolladoDesdeDetalle={(corte) => {
+          if (!puedeCargar) return toast.error('Necesitás rol operario o superior para cargar');
           setLaborDetalle(null);
           setCorteParaEnrollar(corte);
         }}
