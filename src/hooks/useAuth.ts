@@ -1,10 +1,4 @@
-import { useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe usarse dentro de AuthProvider');
-  }
-  return context;
-};
+// src/hooks/useAuth.ts
+// Se mantiene solo para no romper los imports viejos ('../hooks/useAuth').
+// La única definición de useAuth está en el contexto: una sola fuente de verdad.
+export { useAuth } from '../context/AuthContext';

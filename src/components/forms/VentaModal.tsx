@@ -1,7 +1,10 @@
 // src/components/forms/VentaModal.tsx
+// Solo la vista del formulario. La validación está en utils/ventas.validacion.ts
+// y el guardado (permiso + backend) en hooks/useRegistrarVenta.ts.
 import { useState } from 'react';
-import { crearVenta, CrearVentaData } from '../../services/ventas.service';
-import { useAuth } from '../../hooks/useAuth';
+import { CrearVentaData } from '../../services/ventas.service';
+import { useRegistrarVenta } from '../../hooks/useRegistrarVenta';
+import { validarVenta } from '../../utils/ventas.validacion';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -25,7 +28,7 @@ interface VentaModalProps {
 }
 
 const VentaModal = ({ isOpen, onClose, onSuccess, loteId, loteNombre, stockExcelente, stockMedia }: VentaModalProps) => {
-    const { token } = useAuth();
+    const { registrar, guardando } = useRegistrarVenta();
 
     const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
     const [comprador, setComprador] = useState('');
@@ -36,41 +39,36 @@ const VentaModal = ({ isOpen, onClose, onSuccess, loteId, loteNombre, stockExcel
     const [costoTotal, setCostoTotal] = useState('');
     const [pagado, setPagado] = useState(false);
     const [notas, setNotas] = useState('');
-    const [cargando, setCargando] = useState(false);
 
     const stockDisponible = calidadVendida === 'Excelente' ? stockExcelente : stockMedia;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!comprador) return toast.error('Ingresá el nombre del comprador');
-        if (!cantidadRollos || parseInt(cantidadRollos) <= 0) return toast.error('Ingresá una cantidad válida');
-        if (parseInt(cantidadRollos) > stockDisponible) return toast.error(`No hay suficiente stock. Máximo: ${stockDisponible}`);
+        const error = validarVenta({
+            comprador,
+            cantidadRollos: parseInt(cantidadRollos),
+            stockDisponible,
+        });
+        if (error) return toast.error(error);
 
-        setCargando(true);
-        try {
-            const data: CrearVentaData = {
-                lote_id: loteId,
-                fecha,
-                comprador,
-                tipo_venta: tipoVenta,
-                calidad_vendida: calidadVendida,
-                cantidad_rollos: parseInt(cantidadRollos),
-                cantidad_kg: tipoVenta === 'por_peso' && cantidadKg ? parseFloat(cantidadKg) : undefined,
-                costo_total: costoTotal ? parseFloat(costoTotal) : undefined,
-                pagado,
-                notas: notas || undefined,
-            };
+        const data: CrearVentaData = {
+            lote_id: loteId,
+            fecha,
+            comprador: comprador.trim(),
+            tipo_venta: tipoVenta,
+            calidad_vendida: calidadVendida,
+            cantidad_rollos: parseInt(cantidadRollos),
+            cantidad_kg: tipoVenta === 'por_peso' && cantidadKg ? parseFloat(cantidadKg) : undefined,
+            costo_total: costoTotal ? parseFloat(costoTotal) : undefined,
+            pagado,
+            notas: notas || undefined,
+        };
 
-            await crearVenta(data, token!);
-            toast.success('Venta registrada');
+        const ok = await registrar(data);
+        if (ok) {
             onSuccess();
             onClose();
-        } catch (err: any) {
-            console.error(err);
-            toast.error(err.response?.data?.error || 'Error al registrar la venta');
-        } finally {
-            setCargando(false);
         }
     };
 
@@ -154,11 +152,11 @@ const VentaModal = ({ isOpen, onClose, onSuccess, loteId, loteNombre, stockExcel
                     </div>
 
                     <div className="flex gap-3 pt-4">
-                        <Button type="button" variant="outline" onClick={onClose} disabled={cargando} className="flex-1">
+                        <Button type="button" variant="outline" onClick={onClose} disabled={guardando} className="flex-1">
                             Cancelar
                         </Button>
-                        <Button type="submit" disabled={cargando} className="flex-1 bg-[#0f7a50] hover:bg-[#064e3b] text-white">
-                            {cargando ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : 'Registrar Venta'}
+                        <Button type="submit" disabled={guardando} className="flex-1 bg-[#0f7a50] hover:bg-[#064e3b] text-white">
+                            {guardando ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Guardando...</> : 'Registrar Venta'}
                         </Button>
                     </div>
                 </form>

@@ -1,71 +1,33 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from './useAuth';
-import { listarLotes } from '../services/lotes.service';
-import { obtenerStock, listarVentas, eliminarVenta } from '../services/ventas.service';
-import { LoteSimple, Stock, Venta } from '../types/Venta';
+// src/hooks/useVentasYStock.ts
+// FACHADA: junta los hooks chicos y devuelve lo mismo que antes (más "permisos"),
+// así la pantalla de ventas no cambia. Acá solo se coordina qué lote está elegido
+// y se controla el permiso antes de borrar.
 import toast from 'react-hot-toast';
+import { useLoteSeleccionable } from './useLoteSeleccionable';
+import { useVentasDeLote } from './useVentasDeLote';
+import { usePermisos } from './usePermisos';
 
 export const useVentasYStock = () => {
-  const { token } = useAuth();
-  const [lotes, setLotes] = useState<LoteSimple[]>([]);
-  const [loteSeleccionadoId, setLoteSeleccionadoId] = useState<number | null>(null);
-  const [stock, setStock] = useState<Stock | null>(null);
-  const [ventas, setVentas] = useState<Venta[]>([]);
-  const [cargando, setCargando] = useState(true);
+  const permisos = usePermisos();
 
-  const cargarLotes = useCallback(async () => {
-    try {
-      const data = await listarLotes();
-      setLotes(data);
-      if (data.length > 0) {
-        setLoteSeleccionadoId((prev) => prev ?? data[0].id);
-      }
-    } catch {
-      toast.error('Error al cargar lotes');
-    }
-  }, []);
+  const { lotes, loteSeleccionadoId, setLoteSeleccionadoId, loteActual } =
+    useLoteSeleccionable();
 
-  const cargarDatosLote = useCallback(
-    async (loteId: number) => {
-      setCargando(true);
-      try {
-        const [stockData, ventasData] = await Promise.all([
-          obtenerStock(loteId, token!),
-          listarVentas(loteId, token!),
-        ]);
-        setStock(stockData);
-        setVentas(ventasData);
-      } catch {
-        toast.error('Error al cargar datos del lote');
-      } finally {
-        setCargando(false);
-      }
-    },
-    [token]
-  );
-
-  useEffect(() => {
-    cargarLotes();
-  }, [cargarLotes]);
-
-  useEffect(() => {
-    if (loteSeleccionadoId) cargarDatosLote(loteSeleccionadoId);
-  }, [loteSeleccionadoId, cargarDatosLote]);
+  const {
+    stock,
+    ventas,
+    cargando,
+    recargar,
+    borrarVenta: borrarVentaBase,
+  } = useVentasDeLote(loteSeleccionadoId);
 
   const borrarVenta = async (ventaId: number) => {
-    if (!loteSeleccionadoId) return false;
-    try {
-      await eliminarVenta(ventaId, loteSeleccionadoId, token!);
-      toast.success('Venta eliminada');
-      await cargarDatosLote(loteSeleccionadoId);
-      return true;
-    } catch {
-      toast.error('Error al eliminar');
+    if (!permisos.ventas.borrar) {
+      toast.error('Necesitás rol encargado o superior para borrar ventas');
       return false;
     }
+    return borrarVentaBase(ventaId);
   };
-
-  const loteActual = lotes.find((l) => l.id === loteSeleccionadoId) || null;
 
   return {
     lotes,
@@ -75,7 +37,8 @@ export const useVentasYStock = () => {
     stock,
     ventas,
     cargando,
-    recargarDatos: () => loteSeleccionadoId && cargarDatosLote(loteSeleccionadoId),
+    recargarDatos: recargar,
+    permisos, // 👈 nuevo: para ocultar botones en la pantalla
     borrarVenta,
   };
 };

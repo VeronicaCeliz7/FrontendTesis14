@@ -16,7 +16,7 @@ import {
 } from '../components/ui/dropdown-menu';
 import { Plus, Settings2, Download } from 'lucide-react';
 import { Labor, COLUMNAS_LABORES } from '../types/Labor';
-import { useAuth } from '../context/AuthContext'; // 👈 ajustá la ruta si tu AuthContext está en otra carpeta
+import { usePermisos } from '../hooks/usePermisos';
 import toast from 'react-hot-toast';
 
 const LaboresPage = () => {
@@ -61,9 +61,10 @@ const LaboresPage = () => {
   }, [labores, laborDetalle]);
 
   // 🆕 Permisos según el rol en la empresa activa (mismos que el backend)
-  const { puede } = useAuth();
-  const puedeCargar = puede('operario');   // crear y editar labores
-  const puedeBorrar = puede('encargado');  // borrar labores
+  // Los permisos salen de un solo lugar (usePermisos), igual que en lotes y ventas
+  const permisos = usePermisos();
+  const puedeCargar = permisos.labores.cargar; // crear y editar labores: operario o más
+  const puedeBorrar = permisos.labores.borrar; // borrar labores: encargado o más
 
   const editarSiPuede = (labor: Labor) => {
     if (!puedeCargar) return toast.error('Necesitás rol operario o superior para editar');
