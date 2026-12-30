@@ -1,3 +1,6 @@
+// src/components/ventas/TablaVentas.tsx
+// Solo muestra las ventas. Si no le pasan onEliminarVenta (el rol no puede borrar),
+// no dibuja la columna de acciones ni el botón de borrar.
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -25,14 +28,15 @@ import { Venta, fmtFecha } from '../../types/Venta';
 
 interface TablaVentasProps {
   ventas: Venta[];
-  onEliminarVenta: (ventaId: number) => Promise<boolean>;
+  onEliminarVenta?: (ventaId: number) => Promise<boolean>; // 👈 opcional: sin permiso no se pasa
 }
 
 export const TablaVentas: React.FC<TablaVentasProps> = ({ ventas, onEliminarVenta }) => {
   const [ventaAEliminar, setVentaAEliminar] = useState<Venta | null>(null);
+  const puedeBorrar = !!onEliminarVenta;
 
   const handleConfirmar = async () => {
-    if (!ventaAEliminar) return;
+    if (!ventaAEliminar || !onEliminarVenta) return;
     const ok = await onEliminarVenta(ventaAEliminar.id);
     if (ok) setVentaAEliminar(null);
   };
@@ -62,7 +66,9 @@ export const TablaVentas: React.FC<TablaVentasProps> = ({ ventas, onEliminarVent
                   <TableHead className="text-right text-gray-900 dark:text-gray-300">Kilos</TableHead>
                   <TableHead className="text-right text-gray-900 dark:text-gray-300">Total ($)</TableHead>
                   <TableHead className="text-gray-900 dark:text-gray-300">Estado</TableHead>
-                  <TableHead className="text-right text-gray-900 dark:text-gray-300">Acciones</TableHead>
+                  {puedeBorrar && (
+                    <TableHead className="text-right text-gray-900 dark:text-gray-300">Acciones</TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -102,16 +108,18 @@ export const TablaVentas: React.FC<TablaVentasProps> = ({ ventas, onEliminarVent
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setVentaAEliminar(venta)}
-                        className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
+                    {puedeBorrar && (
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setVentaAEliminar(venta)}
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>
@@ -120,26 +128,28 @@ export const TablaVentas: React.FC<TablaVentasProps> = ({ ventas, onEliminarVent
         </CardContent>
       </Card>
 
-      <AlertDialog open={!!ventaAEliminar} onOpenChange={() => setVentaAEliminar(null)}>
-        <AlertDialogContent className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-gray-900 dark:text-white">¿Eliminar esta venta?</AlertDialogTitle>
-            <AlertDialogDescription className="text-gray-500 dark:text-gray-400">
-              Estás por eliminar la venta a <strong className="text-gray-900 dark:text-white">{ventaAEliminar?.comprador}</strong>.
-              <br /><br />
-              Los rollos volverán al stock. Esta acción no se puede deshacer.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-700">
-              Cancelar
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmar} className="bg-red-600 hover:bg-red-700 text-white">
-              Sí, eliminar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {puedeBorrar && (
+        <AlertDialog open={!!ventaAEliminar} onOpenChange={() => setVentaAEliminar(null)}>
+          <AlertDialogContent className="bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-gray-900 dark:text-white">¿Eliminar esta venta?</AlertDialogTitle>
+              <AlertDialogDescription className="text-gray-500 dark:text-gray-400">
+                Estás por eliminar la venta a <strong className="text-gray-900 dark:text-white">{ventaAEliminar?.comprador}</strong>.
+                <br /><br />
+                Los rollos volverán al stock. Esta acción no se puede deshacer.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-white dark:bg-gray-800 text-gray-900 dark:text-white border-gray-300 dark:border-gray-700">
+                Cancelar
+              </AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmar} className="bg-red-600 hover:bg-red-700 text-white">
+                Sí, eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </>
   );
 };
