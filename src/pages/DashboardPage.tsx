@@ -1,3 +1,6 @@
+// src/pages/DashboardPage.tsx
+// Pantalla de inicio "Stock y ventas". Los permisos vienen de useVentasYStock:
+// sin ventas.cargar no se ve "Registrar venta"; sin ventas.borrar no se ve el tacho.
 import { useState } from 'react';
 import { useVentasYStock } from '../hooks/useVentasYStock';
 import { TarjetasStock } from '../components/ventas/TarjetasStock';
@@ -24,6 +27,7 @@ const DashboardPage = () => {
     cargando,
     recargarDatos,
     borrarVenta,
+    permisos,
   } = useVentasYStock();
 
   const [modalVentaAbierto, setModalVentaAbierto] = useState(false);
@@ -53,13 +57,15 @@ const DashboardPage = () => {
             </SelectContent>
           </Select>
 
-          <Button
-            onClick={() => setModalVentaAbierto(true)}
-            className="bg-[#0f7a50] hover:bg-[#064e3b] text-white"
-            disabled={!stock || stock.total.stock === 0}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Registrar venta
-          </Button>
+          {permisos.ventas.cargar && (
+            <Button
+              onClick={() => setModalVentaAbierto(true)}
+              className="bg-[#0f7a50] hover:bg-[#064e3b] text-white"
+              disabled={!stock || stock.total.stock === 0}
+            >
+              <Plus className="mr-2 h-4 w-4" /> Registrar venta
+            </Button>
+          )}
         </div>
       </div>
 
@@ -75,12 +81,17 @@ const DashboardPage = () => {
       ) : (
         <>
           <TarjetasStock stock={stock} />
-          <TablaVentas ventas={ventas} onEliminarVenta={borrarVenta} />
+          <TablaVentas
+            ventas={ventas}
+            onEliminarVenta={permisos.ventas.borrar ? borrarVenta : undefined}
+          />
         </>
       )}
 
-      {loteSeleccionadoId && loteActual && stock && (
+      {permisos.ventas.cargar && loteSeleccionadoId && loteActual && stock && (
         <VentaModal
+          // key: al abrir de nuevo el modal arranca limpio y con la fecha de hoy
+          key={modalVentaAbierto ? 'abierto' : 'cerrado'}
           isOpen={modalVentaAbierto}
           onClose={() => setModalVentaAbierto(false)}
           onSuccess={recargarDatos}

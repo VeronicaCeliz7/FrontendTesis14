@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { CrearVentaData } from '../../services/ventas.service';
 import { useRegistrarVenta } from '../../hooks/useRegistrarVenta';
 import { validarVenta } from '../../utils/ventas.validacion';
+import { hoyLocal } from '../../utils/fechas';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -30,7 +31,7 @@ interface VentaModalProps {
 const VentaModal = ({ isOpen, onClose, onSuccess, loteId, loteNombre, stockExcelente, stockMedia }: VentaModalProps) => {
     const { registrar, guardando } = useRegistrarVenta();
 
-    const [fecha, setFecha] = useState(new Date().toISOString().split('T')[0]);
+    const [fecha, setFecha] = useState(hoyLocal);
     const [comprador, setComprador] = useState('');
     const [tipoVenta, setTipoVenta] = useState<'por_unidad' | 'por_peso'>('por_unidad');
     const [calidadVendida, setCalidadVendida] = useState<'Excelente' | 'Media'>('Media');
