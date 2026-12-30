@@ -1,6 +1,7 @@
 import { ReactNode, useState, useEffect } from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
+import { BusquedaProvider, useBusqueda } from '@/context/BusquedaContext';
 
 interface LayoutProps {
   children: ReactNode;
@@ -8,12 +9,24 @@ interface LayoutProps {
   searchPlaceholder?: string;
 }
 
-export default function Layout({ 
-  children, 
-  onSearch, 
-  searchPlaceholder = "Buscar lote o campo..." 
+// El Layout solo arma la estructura (menú, encabezado y contenido).
+// El texto del buscador viaja por BusquedaContext a la pantalla abierta.
+export default function Layout(props: LayoutProps) {
+  return (
+    <BusquedaProvider>
+      <LayoutContenido {...props} />
+    </BusquedaProvider>
+  );
+}
+
+function LayoutContenido({
+  children,
+  onSearch,
+  searchPlaceholder = "Buscar lote o campo...",
 }: LayoutProps) {
-  // 🆕 Persistir el estado en localStorage
+  const { setTexto } = useBusqueda();
+
+  // Persistir el estado del menú en localStorage
   const [sidebarAbierto, setSidebarAbierto] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -23,17 +36,17 @@ export default function Layout({
     }
   });
 
-  // 🆕 Guardar cambios en localStorage
   useEffect(() => {
     try {
       localStorage.setItem('alfalfatrace.sidebar-abierto', String(sidebarAbierto));
-    } catch (e) {
+    } catch {
       // Ignorar errores de localStorage (modo privado, etc.)
     }
   }, [sidebarAbierto]);
 
   const handleSearch = (query: string) => {
-    if (onSearch) onSearch(query);
+    setTexto(query);
+    if (onSearch) onSearch(query); // se mantiene por compatibilidad
   };
 
   return (
