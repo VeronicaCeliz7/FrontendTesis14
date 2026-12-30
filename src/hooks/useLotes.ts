@@ -1,63 +1,105 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { listarLotes, crearLote, actualizarLote, eliminarLote } from '../services/lotes.service';
+// src/hooks/useLotes.ts
+// Responsabilidad única: los lotes de un campo y crear, editar y borrar lotes.
+// No sabe de NDVI, decisiones, búsqueda ni permisos.
+import { useState, useEffect, useCallback, useRef } from 'react';
+import toast from 'react-hot-toast';
+import {
+  listarLotesPorCampo,
+  crearLote,
+  actualizarLote,
+  eliminarLote,
+} from '../services/lotes.service';
+import { Campo } from '../services/campos.service';
+import { GeoJSONPolygon } from '../utils/geo.utils';
+import { useMountedRef } from './useMountedRef';
 
-export const useLotes = () => {
-  const queryClient = useQueryClient();
+export const useLotes = (campo: Campo | null) => {
+  const [lotes, setLotes] = useState<any[]>([]);
+  const [cargandoLotes, setCargandoLotes] = useState(false);
+  const mountedRef = useMountedRef();
+  // Evita que una respuesta vieja (de otro campo) pise a la nueva
+  const pedidoRef = useRef(0);
 
-  // =============================================
-  // Query para obtener lotes
-  // =============================================
-  const {
-    data: lotes = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['lotes'],
-    queryFn: () => listarLotes(),
-  });
+  const recargarLotes = useCallback(async () => {
+    const pedido = ++pedidoRef.current;
 
-  // =============================================
-  // Mutación para CREAR lote
-  // =============================================
-  const { mutate: agregarLote, isPending: creando } = useMutation({
-    mutationFn: (nuevoLote: { nombre: string; poligono: any; hectareas: number; campo_id: number }) =>
-      crearLote(nuevoLote.nombre, nuevoLote.poligono, nuevoLote.hectareas, nuevoLote.campo_id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lotes'] });
-    },
-  });
+    if (!campo) {
+      setLotes([]);
+      return;
+    }
 
-  // =============================================
-  // Mutación para ACTUALIZAR lote
-  // =============================================
-  const { mutate: actualizarLoteMutacion, isPending: actualizando } = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: { nombre?: string; hectareas?: number; poligono?: any; campo_id: number } }) =>
-      actualizarLote(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lotes'] });
-    },
-  });
+    setCargandoLotes(true);
+    try {
+      const data = await listarLotesPorCampo(campo.id);
+      if (!mountedRef.current || pedido !== pedidoRef.current) return;
+      setLotes(data);
+    } catch (error) {
+      console.error('Error cargando lotes:', error);
+      toast.error('Error al cargar los lotes');
+    } finally {
+      if (mountedRef.current && pedido === pedidoRef.current) setCargandoLotes(false);
+    }
+  }, [campo, mountedRef]);
 
-  // =============================================
-  // Mutación para ELIMINAR lote
-  // =============================================
-  const { mutate: eliminarLoteMutacion, isPending: eliminando } = useMutation({
-    mutationFn: ({ id, campoId }: { id: number; campoId: number }) =>
-      eliminarLote(id, campoId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['lotes'] });
-    },
-  });
+  useEffect(() => {
+    recargarLotes();
+  }, [recargarLotes]);
+
+  const agregarLote = async (
+    nombre: string,
+    geojson: GeoJSONPolygon,
+    hectareas: number
+  ): Promise<boolean> => {
+    if (!campo) return false;
+    try {
+      await crearLote(nombre.trim(), geojson, hectareas, campo.id);
+      await recargarLotes();
+      toast.success(`✅ Lote "${nombre}" guardado`);
+      return true;
+    } catch (error: any) {
+      console.error('Error guardando lote:', error);
+      toast.error(error?.response?.data?.error || 'Error al guardar el lote');
+      return false;
+    }
+  };
+
+  const editarLote = async (
+    id: number,
+    datos: { nombre: string; hectareas: number; poligono_geojson: any }
+  ): Promise<boolean> => {
+    if (!campo) return false;
+    try {
+      await actualizarLote(id, { ...datos, campo_id: campo.id });
+      await recargarLotes();
+      toast.success(`✅ Lote "${datos.nombre}" actualizado`);
+      return true;
+    } catch (error: any) {
+      console.error('Error actualizando lote:', error);
+      toast.error(error?.response?.data?.error || 'Error al actualizar el lote');
+      return false;
+    }
+  };
+
+  const borrarLote = async (id: number, nombre: string): Promise<boolean> => {
+    if (!campo) return false;
+    try {
+      await eliminarLote(id, campo.id);
+      await recargarLotes();
+      toast.success(`🗑️ Lote "${nombre}" eliminado`);
+      return true;
+    } catch (error: any) {
+      console.error('Error eliminando lote:', error);
+      toast.error(error?.response?.data?.error || 'Error al eliminar el lote');
+      return false;
+    }
+  };
 
   return {
     lotes,
-    isLoading,
-    error,
+    cargandoLotes,
+    recargarLotes,
     agregarLote,
-    creando,
-    actualizarLote: actualizarLoteMutacion,
-    actualizando,
-    eliminarLote: eliminarLoteMutacion,
-    eliminando,
+    editarLote,
+    borrarLote,
   };
 };

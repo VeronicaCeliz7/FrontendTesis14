@@ -5,6 +5,8 @@ import { formatearArea, formatearNDVI } from '../../utils/geo.utils';
 import { SemaforoBadge } from './SemaforoBadge';
 import { NdviRadarBadge } from './NdviRadarBadge';
 
+// El panel no sabe de roles: muestra Editar o Eliminar solo si le pasan la acción.
+// Quien lo usa decide (según permisos) si la pasa o no.
 interface ListaLotesPanelProps {
   lotes: any[];
   loteSeleccionadoId: number | null;
@@ -13,8 +15,8 @@ interface ListaLotesPanelProps {
   cargandoLotes: boolean;
   searchQuery: string;
   onSelectLote: (loteId: number) => void;
-  onEditarLote: (lote: any) => void;
-  onEliminarLote: (loteId: number, nombre: string) => void;
+  onEditarLote?: (lote: any) => void;
+  onEliminarLote?: (loteId: number, nombre: string) => void;
 }
 
 export const ListaLotesPanel: React.FC<ListaLotesPanelProps> = ({
@@ -28,6 +30,8 @@ export const ListaLotesPanel: React.FC<ListaLotesPanelProps> = ({
   onEditarLote,
   onEliminarLote,
 }) => {
+  const hayAcciones = Boolean(onEditarLote || onEliminarLote);
+
   return (
     <div className="flex flex-col min-h-0 lg:max-h-full">
       <div className="flex items-center justify-between mb-2 flex-shrink-0">
@@ -69,30 +73,36 @@ export const ListaLotesPanel: React.FC<ListaLotesPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="flex gap-1 flex-shrink-0 ml-1">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditarLote(lote);
-                    }}
-                    className="text-blue-500 hover:text-blue-700 text-sm px-1"
-                    title="Editar lote"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEliminarLote(lote.id, lote.nombre);
-                    }}
-                    className="text-red-500 hover:text-red-700 text-sm px-1"
-                    title="Eliminar lote"
-                  >
-                    🗑️
-                  </button>
-                </div>
+                {hayAcciones && (
+                  <div className="flex gap-1 flex-shrink-0 ml-1">
+                    {onEditarLote && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditarLote(lote);
+                        }}
+                        className="text-blue-500 hover:text-blue-700 text-sm px-1"
+                        title="Editar lote"
+                      >
+                        ✏️
+                      </button>
+                    )}
+                    {onEliminarLote && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEliminarLote(lote.id, lote.nombre);
+                        }}
+                        className="text-red-500 hover:text-red-700 text-sm px-1"
+                        title="Eliminar lote"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })

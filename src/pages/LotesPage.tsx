@@ -28,6 +28,7 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
     cargandoCampos,
     cargandoLotes,
     isUpdating,
+    permisos, // 👈 qué puede hacer el usuario según su rol
     agregarCampo,
     agregarLote,
     editarLote,
@@ -93,6 +94,11 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
     }
   };
 
+  const abrirNuevoCampo = () => {
+    setNombreNuevoCampo('');
+    setModalNuevoCampo(true);
+  };
+
   const handleEliminarLote = async (id: number, nombre: string) => {
     if (!window.confirm(`¿Seguro que querés eliminar el lote "${nombre}"?`)) return;
     await borrarLote(id, nombre);
@@ -108,14 +114,16 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
         <h1 className="text-lg sm:text-2xl font-extrabold text-gray-900 dark:text-white">Mis lotes</h1>
         <div className="flex gap-2">
           {!modoDibujo ? (
-            <button
-              type="button"
-              onClick={() => (campoSeleccionado ? iniciarDibujo() : toast.error('⚠️ Primero seleccioná o creá un campo'))}
-              disabled={isUpdating || !campoSeleccionado}
-              className="bg-[#0f7a50] hover:bg-[#064e3b] disabled:opacity-50 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
-            >
-              ✏️ Dibujar
-            </button>
+            permisos.lotes.crear && (
+              <button
+                type="button"
+                onClick={() => (campoSeleccionado ? iniciarDibujo() : toast.error('⚠️ Primero seleccioná o creá un campo'))}
+                disabled={isUpdating || !campoSeleccionado}
+                className="bg-[#0f7a50] hover:bg-[#064e3b] disabled:opacity-50 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors"
+              >
+                ✏️ Dibujar
+              </button>
+            )
           ) : (
             <>
               <button type="button" onClick={handleTerminarDibujo} className="bg-[#0f7a50] hover:bg-[#064e3b] text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
@@ -144,13 +152,15 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
             <option key={campo.id} value={campo.id.toString()}>📍 {campo.nombre}</option>
           ))}
         </select>
-        <button
-          type="button"
-          onClick={() => { setNombreNuevoCampo(''); setModalNuevoCampo(true); }}
-          className="bg-gray-200 dark:bg-gray-700 px-3 py-1.5 rounded-lg text-xs hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
-        >
-          + Campo
-        </button>
+        {permisos.campos.crear && (
+          <button
+            type="button"
+            onClick={abrirNuevoCampo}
+            className="bg-gray-200 dark:bg-gray-700 px-3 py-1.5 rounded-lg text-xs hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
+          >
+            + Campo
+          </button>
+        )}
       </section>
 
       {modoDibujo && (
@@ -182,8 +192,8 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
           cargandoLotes={cargandoLotes}
           searchQuery={searchQuery}
           onSelectLote={(id) => { setLoteSeleccionadoId(id); setLoteGraficoId(id); }}
-          onEditarLote={setLoteEditando}
-          onEliminarLote={handleEliminarLote}
+          onEditarLote={permisos.lotes.editar ? setLoteEditando : undefined}
+          onEliminarLote={permisos.lotes.borrar ? handleEliminarLote : undefined}
         />
       </main>
 
@@ -225,16 +235,24 @@ const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
 
       <BaseModal isOpen={mostrarBienvenida} maxWidthClass="max-w-sm" zIndexClass="z-[9998]">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-3">🌾 Cargá tu campo</h2>
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-5 leading-relaxed">
-          Un campo es tu establecimiento. Le ponés un nombre y después dibujás los lotes adentro.
-        </p>
-        <button
-          type="button"
-          onClick={() => { setNombreNuevoCampo(''); setModalNuevoCampo(true); }}
-          className="w-full bg-[#0f7a50] hover:bg-[#064e3b] text-white rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
-        >
-          + Cargar mi primer campo
-        </button>
+        {permisos.campos.crear ? (
+          <>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mb-5 leading-relaxed">
+              Un campo es tu establecimiento. Le ponés un nombre y después dibujás los lotes adentro.
+            </p>
+            <button
+              type="button"
+              onClick={abrirNuevoCampo}
+              className="w-full bg-[#0f7a50] hover:bg-[#064e3b] text-white rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"
+            >
+              + Cargar mi primer campo
+            </button>
+          </>
+        ) : (
+          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+            Todavía no hay campos cargados en esta empresa. Pedile al dueño o al encargado que cargue el primero.
+          </p>
+        )}
       </BaseModal>
     </div>
   );
