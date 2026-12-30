@@ -9,12 +9,18 @@ import { ModalEditarLote } from '../components/lotes/ModalEditarLote';
 import { ModalGraficoLote } from '../components/lotes/ModalGraficoLote';
 import { ModalTextoSimple } from '../components/common/ModalTextoSimple';
 import { BaseModal } from '../components/common/BaseModal';
+import { useBusqueda } from '../context/BusquedaContext';
 
 interface LotesPageProps {
   searchQuery?: string;
 }
 
-const LotesPage = ({ searchQuery = '' }: LotesPageProps) => {
+const LotesPage = ({ searchQuery: searchQueryProp }: LotesPageProps) => {
+  // El texto llega del buscador del encabezado (BusquedaContext).
+  // Si alguien pasa la prop, tiene prioridad.
+  const { texto } = useBusqueda();
+  const searchQuery = searchQueryProp ?? texto;
+
   const mapInstanceRef = useRef<L.Map | null>(null);
 
   const {
