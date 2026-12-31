@@ -3,6 +3,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import toast from 'react-hot-toast';
 import { LeyendaNDVI } from '../common/LeyendaNDVI';
+import { LeyendaAmbientacion } from './LeyendaAmbientacion';
+import { useCapaAmbientacion } from '../../hooks/useCapaAmbientacion';
+import { usePermisos } from '../../hooks/usePermisos';
 import { DecisionCorte } from '../../types/DecisionCorte';
 import { Campo } from '../../services/campos.service';
 import {
@@ -85,6 +88,10 @@ export const MapaLotes: React.FC<MapaLotesProps> = ({
   const [mostrarNDVI, setMostrarNDVI] = useState(false);
   const [cargandoNDVI, setCargandoNDVI] = useState(false);
   const [metadataImagenes, setMetadataImagenes] = useState<MetadataImagenLote[]>([]);
+
+  // Ambientación del lote elegido (capa, leyenda y recalcular). Recalcular: encargado o más.
+  const permisos = usePermisos();
+  const capaAmb = useCapaAmbientacion(mapInstanceRef, loteSeleccionadoId);
 
   const limpiarBlobUrls = useCallback(() => {
     blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
@@ -309,6 +316,14 @@ export const MapaLotes: React.FC<MapaLotesProps> = ({
       <div ref={mapContainerRef} className="w-full h-full" style={{ backgroundColor: '#e8f0f8' }} />
       <LeyendaNDVI visible={mostrarNDVI} />
 
+      {capaAmb.visible && capaAmb.ambientacion && (
+        <LeyendaAmbientacion
+          ambientacion={capaAmb.ambientacion}
+          cargando={capaAmb.cargando}
+          onRegenerar={permisos.lotes.editar ? capaAmb.regenerar : undefined}
+        />
+      )}
+
       {mostrarNDVI && metaActiva && (
         <div className="absolute top-2 left-12 z-[1000] max-w-xs bg-white/95 dark:bg-gray-900/95 backdrop-blur px-3 py-2 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 text-xs space-y-1">
           <p className="font-semibold text-gray-800 dark:text-gray-100">
@@ -338,6 +353,21 @@ export const MapaLotes: React.FC<MapaLotesProps> = ({
           🔄 Cargando...
         </div>
       )}
+
+      {/* Ambientación: solo con un lote elegido (tocá el lote en el mapa) */}
+      <button
+        type="button"
+        onClick={capaAmb.visible ? capaAmb.ocultar : capaAmb.mostrar}
+        disabled={capaAmb.cargando || cargandoLotes || !loteSeleccionadoId}
+        title={loteSeleccionadoId ? '' : 'Tocá un lote en el mapa para ver su ambientación'}
+        className={`absolute bottom-11 left-2 z-[1000] px-3 py-1.5 rounded-lg shadow-lg text-xs font-medium transition-colors disabled:opacity-60 ${
+          capaAmb.visible
+            ? 'bg-red-600 hover:bg-red-700 text-white'
+            : 'bg-amber-600 hover:bg-amber-700 text-white'
+        }`}
+      >
+        {capaAmb.cargando ? '⏳ Cargando zonas...' : capaAmb.visible ? '❌ Ocultar ambientación' : '🗺️ Ver ambientación'}
+      </button>
 
       <button
         type="button"
