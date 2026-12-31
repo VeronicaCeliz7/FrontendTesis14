@@ -13,6 +13,7 @@ import LotesPage from './pages/LotesPage';
 import LaboresPage from './pages/LaboresPage';
 import AlertasPage from './pages/AlertasPage';
 import NotasPage from './pages/NotasPage';
+import EquipoPage from './pages/EquipoPage';
 import { CookieBanner } from './components/common/CookieBanner';
 import { BotonFlotanteGrabador } from './components/lotes/BotonFlotanteGrabador';
 
@@ -57,6 +58,7 @@ function App() {
               <Route path="/labores" element={<LaboresPage />} />
               <Route path="/alertas" element={<AlertasPage />} />
               <Route path="/notas" element={<NotasPage />} />
+              <Route path="/equipo" element={<EquipoPage />} />
             </Route>
           </Routes>
 

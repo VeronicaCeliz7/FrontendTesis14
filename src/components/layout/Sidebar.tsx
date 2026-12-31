@@ -1,13 +1,22 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Map, Sprout, X, Mic } from 'lucide-react'; // 👈 Agregamos Mic acá
+import { Home, Map, Sprout, X, Mic, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AlfalfaTraceLogo from '@/components/ui/AlfalfaTraceLogo';
+import { usePermisos } from '@/hooks/usePermisos';
 
-const navItems = [
+interface NavItem {
+  path: string;
+  label: string;
+  icon: typeof Home;
+  soloSi?: (permisos: ReturnType<typeof usePermisos>) => boolean; // si no se pasa, lo ve todo el mundo
+}
+
+const navItems: NavItem[] = [
   { path: '/', label: 'Stock y ventas', icon: Home },
   { path: '/labores', label: 'Labores', icon: Sprout },
   { path: '/lotes', label: 'Mis lotes', icon: Map },
-  { path: '/notas', label: 'Mis Notas', icon: Mic }, // 👈 Agregamos esta línea
+  { path: '/notas', label: 'Mis Notas', icon: Mic },
+  { path: '/equipo', label: 'Equipo', icon: Users, soloSi: (p) => p.equipo.gestionar }, // solo dueño
 ];
 
 interface SidebarProps {
@@ -16,6 +25,9 @@ interface SidebarProps {
 }
 
 export function Sidebar({ abierto = false, onCerrar }: SidebarProps) {
+  const permisos = usePermisos();
+  const itemsVisibles = navItems.filter((item) => !item.soloSi || item.soloSi(permisos));
+
   return (
     <aside
       className={cn(
@@ -48,7 +60,7 @@ export function Sidebar({ abierto = false, onCerrar }: SidebarProps) {
 
       {/* Menú */}
       <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-        {navItems.map((item) => (
+        {itemsVisibles.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}

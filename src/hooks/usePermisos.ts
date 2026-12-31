@@ -20,6 +20,9 @@ export const usePermisos = () => {
       cargar: puede('operario'),
       borrar: puede('encargado'),
     },
+    equipo: {
+      gestionar: puede('dueno'),
+    },
     ventas: {
       cargar: puede('encargado'),
       borrar: puede('encargado'),
