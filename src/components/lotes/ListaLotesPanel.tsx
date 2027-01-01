@@ -31,12 +31,18 @@ export const ListaLotesPanel: React.FC<ListaLotesPanelProps> = ({
   onEliminarLote,
 }) => {
   const hayAcciones = Boolean(onEditarLote || onEliminarLote);
+  const busqueda = searchQuery.trim();
 
   return (
     <div className="flex flex-col min-h-0 lg:max-h-full">
       <div className="flex items-center justify-between mb-2 flex-shrink-0">
         <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
           Lotes ({lotes.length})
+          {busqueda && (
+            <span className="ml-1 font-normal text-gray-500 dark:text-gray-400">
+              · buscando "{busqueda}"
+            </span>
+          )}
         </h2>
       </div>
 
@@ -107,13 +113,20 @@ export const ListaLotesPanel: React.FC<ListaLotesPanelProps> = ({
             );
           })
         ) : (
-          <div className="text-gray-500 dark:text-gray-400 text-sm text-center py-8">
-            {cargandoLotes
-              ? '🔄 Cargando lotes...'
-              : searchQuery
-              ? '🔍 No se encontraron resultados'
-              : '📭 No hay lotes en este campo'}
-          </div>
+          cargandoLotes ? (
+            <div className="text-gray-500 dark:text-gray-400 text-sm text-center py-8">🔄 Cargando lotes...</div>
+          ) : busqueda ? (
+            // Sin resultados: que se note, con el texto buscado
+            <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-700 px-3 py-4 text-sm text-center text-amber-800 dark:text-amber-200">
+              🔍 Ningún lote ni campo se llama "{busqueda}".
+              <br />
+              <span className="text-xs text-amber-700 dark:text-amber-300">
+                Probá con otro nombre o borrá lo que escribiste en el buscador.
+              </span>
+            </div>
+          ) : (
+            <div className="text-gray-500 dark:text-gray-400 text-sm text-center py-8">📭 No hay lotes en este campo</div>
+          )
         )}
       </div>
     </div>
