@@ -35,3 +35,16 @@ export const COLORES_ZONAS: Record<number, string> = {
   4: '#91cf60',
   5: '#1a9850',
 };
+
+// Lo que devuelve GET /internal/ambientacion/:loteId/historial (5.4)
+export type EstadoHistorial = 'sin_historia' | 'pendiente' | 'en_curso' | 'listo' | 'error';
+
+export interface HistorialLote {
+  estado: EstadoHistorial;
+  progreso: number;           // 0 a 100
+  nuevas: number | null;      // imágenes guardadas en la última corrida
+  descartadas: number | null; // descartadas por nubes
+  mensaje: string | null;     // error, o aviso de la ambientación
+  actualizado_en: string | null;
+  imagenes: number;           // imágenes que ya tiene el lote
+}

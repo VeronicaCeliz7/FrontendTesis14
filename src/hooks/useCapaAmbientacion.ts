@@ -1,12 +1,15 @@
 // src/hooks/useCapaAmbientacion.ts
 // Responsabilidad única: mostrar u ocultar la capa de ambientación del lote elegido en el mapa,
 // y volver a generarla. No sabe de roles: quien la usa decide si muestra el botón de regenerar.
+// Si el lote no tiene ambientación, abre el aviso de la historia (useHistorialLote) en vez de un error,
+// y cuando la historia queda lista la dibuja sola.
 import { useState, useRef, useCallback, useEffect, type MutableRefObject } from 'react';
 import L from 'leaflet';
 import toast from 'react-hot-toast';
 import { obtenerAmbientacion, generarAmbientacion } from '../services/ambientacion.service';
 import { Ambientacion } from '../types/Ambientacion';
 import { imagenDeZonas } from '../utils/ambientacion.imagen';
+import { useHistorialLote } from './useHistorialLote';
 
 const mensajeDeError = (e: any, porDefecto: string) => e?.response?.data?.error || porDefecto;
 
@@ -18,6 +21,7 @@ export const useCapaAmbientacion = (
   const [ambientacion, setAmbientacion] = useState<Ambientacion | null>(null);
   const [visible, setVisible] = useState(false);
   const [cargando, setCargando] = useState(false);
+  const [sinAmbientacion, setSinAmbientacion] = useState(false); // aviso de la historia abierto
 
   const quitarCapa = useCallback(() => {
     capaRef.current?.remove();
@@ -53,9 +57,10 @@ export const useCapaAmbientacion = (
     try {
       const a = await obtenerAmbientacion(loteId);
       if (!a) {
-        toast.error('Este lote todavía no tiene ambientación generada');
+        setSinAmbientacion(true);
         return;
       }
+      setSinAmbientacion(false);
       setAmbientacion(a);
       dibujar(a);
       setVisible(true);
@@ -71,6 +76,7 @@ export const useCapaAmbientacion = (
     setCargando(true);
     try {
       const a = await generarAmbientacion(loteId);
+      setSinAmbientacion(false);
       setAmbientacion(a);
       dibujar(a);
       setVisible(true);
@@ -82,15 +88,36 @@ export const useCapaAmbientacion = (
     }
   }, [loteId, dibujar]);
 
+  // Historia de imágenes: cuando queda lista, se carga y se dibuja la ambientación
+  const historia = useHistorialLote(loteId, sinAmbientacion, () => {
+    mostrar();
+  });
+
+  const cerrarAviso = useCallback(() => setSinAmbientacion(false), []);
+
   // Si cambia el lote elegido, la capa anterior ya no corresponde
   useEffect(() => {
     quitarCapa();
     setVisible(false);
     setAmbientacion(null);
+    setSinAmbientacion(false);
   }, [loteId, quitarCapa]);
 
   // Al desmontar el mapa
   useEffect(() => quitarCapa, [quitarCapa]);
 
-  return { ambientacion, visible, cargando, mostrar, ocultar, regenerar };
+  return {
+    ambientacion,
+    visible,
+    cargando,
+    mostrar,
+    ocultar,
+    regenerar,
+    // Aviso cuando el lote no tiene ambientación
+    sinAmbientacion,
+    cerrarAviso,
+    historial: historia.historial,
+    pidiendoHistorial: historia.pidiendo,
+    prepararHistorial: historia.preparar,
+  };
 };
